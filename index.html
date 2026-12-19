@@ -723,6 +723,41 @@
     #toast-container { bottom: 20px; right: 20px; left: 20px; }
     .toast { max-width: 100%; }
   }
+
+  /* --- MOBIILI: LISÄPARANNUKSET --- */
+  html { overflow-x: hidden; }
+  @media (max-width: 768px) {
+    .nav-content { height: 60px; padding: 0 16px; }
+    .logo { font-size: 19px; }
+    .hero { padding: 36px 16px 20px; }
+    .hero h1 { font-size: 30px; margin-bottom: 14px; }
+    .hero h1 br { display: none; }
+    .hero p { font-size: 15px; }
+    .hero-badge { margin-bottom: 16px; font-size: 12px; }
+    .app-container { padding: 0 12px; margin-bottom: 40px; }
+    .app-card { border-radius: 16px; }
+    .app-header { padding: 14px 16px; }
+    .app-body { min-height: 0; }
+    .app-left { padding: 16px; }
+    .app-right { padding: 16px; }
+    .drop-zone { padding: 28px 16px; min-height: 180px; }
+    .drop-icon-wrapper { width: 52px; height: 52px; margin-bottom: 14px; }
+    .drop-zone h3 { font-size: 16px; }
+    .file-list { max-height: none; padding-right: 0; margin-bottom: 16px; }
+    .file-item { padding: 10px 10px; }
+    .file-icon { width: 32px; height: 32px; margin-right: 8px; }
+    .file-item .order { margin-right: 8px; }
+    .file-controls { gap: 2px; }
+    .btn-icon { width: 40px; height: 40px; font-size: 18px; }
+    .empty-state { padding: 16px 0; }
+    .actions { flex-direction: column; }
+    .actions .btn { width: 100%; min-height: 48px; }
+    .toast { font-size: 13px; padding: 12px 14px; }
+  }
+  @media (max-width: 380px) {
+    .hero h1 { font-size: 26px; }
+    .file-item .size { display: none; }
+  }
 </style>
 </head>
 <body>
