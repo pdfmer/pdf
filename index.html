@@ -14,6 +14,7 @@
 :root{--ink:#161A22;--mute:#5B636E;--paper:#F3F5F2;--line:#D9DED8;--acc:#0F5C54;--acc-d:#0A443E;--wash:#E6F0ED;--sig:#B3402B;--r:14px;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
+html{overflow-x:hidden}
 body{font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:clip}
 .wrap{width:100%;max-width:720px;margin:0 auto;padding:0 20px}
 main{flex:1}
@@ -82,7 +83,7 @@ footer{padding:32px 0 36px;color:var(--mute);font-size:14px}
 
   <section id="work">
     <label class="drop" id="drop">
-      <input type="file" id="input" accept=".pdf,application/pdf" multiple>
+      <input type="file" id="input" accept="application/pdf,.pdf" multiple>
       <b id="dropTitle">Valitse PDF-tiedostot</b>
       <span>tai raahaa ne tähän. Voit valita useita kerralla.</span>
     </label>
@@ -209,15 +210,35 @@ footer{padding:32px 0 36px;color:var(--mute);font-size:14px}
     else say("Raahaa \u22EE\u22EE-kahvasta tai käytä nuolia vaihtaaksesi järjestystä. Sivut yhdistetään tässä järjestyksessä.");
   }
 
-  function add(list) {
+  function readBytes(f) {
+    if (f.arrayBuffer) return f.arrayBuffer();
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+      r.readAsArrayBuffer(f);
+    });
+  }
+
+  async function add(list) {
     var all = Array.prototype.slice.call(list);
     var pdfs = all.filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === "application/pdf"; });
     if (!pdfs.length) { say("Vain PDF-tiedostot kelpaavat.", true); return; }
-    files = files.concat(pdfs); render();
-    if (pdfs.length < all.length) say("Muut kuin PDF-tiedostot ohitettiin.", true);
+    say("Luetaan tiedostoja…");
+    var bad = [];
+    for (var i = 0; i < pdfs.length; i++) {
+      try { files.push({ name: pdfs[i].name, size: pdfs[i].size, bytes: await readBytes(pdfs[i]) }); }
+      catch (e) { bad.push(pdfs[i].name); }
+    }
+    render();
+    if (bad.length) say("Tiedostoa \u201d" + bad[0] + "\u201d ei voitu lukea. Jos tiedosto on vain pilvessä (OneDrive tai iCloud), lataa se ensin laitteelle ja valitse se uudelleen.", true);
+    else if (pdfs.length < all.length) say("Muut kuin PDF-tiedostot ohitettiin.", true);
   }
 
-  input.addEventListener("change", function () { add(input.files); input.value = ""; });
+  input.addEventListener("change", function () {
+    var picked = Array.prototype.slice.call(input.files);
+    add(picked).then(function () { input.value = ""; });
+  });
   ["dragenter", "dragover"].forEach(function (e) {
     drop.addEventListener(e, function (ev) { ev.preventDefault(); drop.classList.add("over"); });
   });
@@ -238,10 +259,11 @@ footer{padding:32px 0 36px;color:var(--mute);font-size:14px}
     go.disabled = true; go.textContent = "Yhdistetään…"; say("Yhdistetään, odota hetki.");
     var cur = "";
     try {
+      if (!window.PDFLib) throw new Error("pdf-lib");
       var out = await PDFLib.PDFDocument.create();
       for (var i = 0; i < files.length; i++) {
         cur = files[i].name;
-        var src = await PDFLib.PDFDocument.load(await files[i].arrayBuffer());
+        var src = await PDFLib.PDFDocument.load(files[i].bytes);
         var pages = await out.copyPages(src, src.getPageIndices());
         pages.forEach(function (p) { out.addPage(p); });
       }
@@ -257,10 +279,12 @@ footer{padding:32px 0 36px;color:var(--mute);font-size:14px}
     } catch (e) {
       console.error(e);
       render();
+      if (!cur) { say("Yhdistäminen ei onnistunut. Tarkista verkkoyhteys ja lataa sivu uudelleen.", true); return; }
       say("Tiedostoa \u201d" + cur + "\u201d ei voitu lukea. Se voi olla salasanasuojattu tai vioittunut. Poista se listalta ja yritä uudelleen.", true);
     }
   };
 
+  window.addEventListener("error", function (e) { say("Virhe: " + (e.message || "tuntematon"), true); });
   render();
 })();
 </script>
